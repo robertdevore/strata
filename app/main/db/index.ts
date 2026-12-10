@@ -1158,17 +1158,26 @@ export class StrataDatabase {
   }
 
   searchAiMessages(query: string, limit = 20): Array<{ thread: AiThread; message: AiMessage }> {
-    const rows = this.db
-      .prepare(
-        `SELECT m.id as message_id, m.thread_id, m.role, substr(m.content,1,240) AS content, m.created_at,
-					t.id as thread_id_2, t.title, t.model as thread_model, t.created_at as thread_created_at, t.updated_at as thread_updated_at
-				 FROM ai_messages m
-				 JOIN ai_threads t ON t.id = m.thread_id
-				 WHERE m.content LIKE ? ESCAPE '\\'
-				 ORDER BY m.created_at DESC
-				 LIMIT ?`,
-      )
-      .all(`%${this.escapeLikePattern(query)}%`, Math.max(1, Math.min(100, limit))) as Array<{
+    const pattern = `%${this.escapeLikePattern(query)}%`
+    const max = Math.max(1, Math.min(100, limit))
+    const select = `SELECT m.id as message_id, m.thread_id, m.role, substr(m.content,1,240) AS content, m.created_at,
+      t.id as thread_id_2, t.title, t.model as thread_model, t.created_at as thread_created_at, t.updated_at as thread_updated_at`
+    const match = `JOIN ai_threads t ON t.id = m.thread_id WHERE m.content LIKE ? ESCAPE '\\'
+      ORDER BY m.created_at DESC, m.rowid ASC LIMIT ?`
+    const rows = this.db.transaction(() => {
+      // A full page in this window has the same ordering as a full-history search.
+      const recent = this.db
+        .prepare(
+          `WITH recent AS MATERIALIZED (
+            SELECT rowid FROM ai_messages ORDER BY created_at DESC, rowid ASC LIMIT 512
+          ) ${select} FROM recent JOIN ai_messages m ON m.rowid=recent.rowid ${match}`,
+        )
+        .all(pattern, max)
+      if (recent.length === max) return recent
+      // For sparse matches, scan the table sequentially instead of visiting every
+      // message through the date index. Both reads use the same snapshot.
+      return this.db.prepare(`${select} FROM ai_messages m NOT INDEXED ${match}`).all(pattern, max)
+    })() as Array<{
       message_id: string
       thread_id: string
       role: 'user' | 'assistant' | 'system'

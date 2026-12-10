@@ -280,6 +280,36 @@ describe('transactional knowledge contracts', () => {
       service.mutate({ ...operation, payload: { content: '# Twice' } }, { key: 'retry-1' }),
     ).toThrow('different operation')
   })
+  it('upgrades v13 receipts and reuses a key only after its recorded expiration', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'strata-receipt-upgrade-'))
+    cleanups.push(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const db = new StrataDatabase(dir)
+    const values = { fingerprint: 'first', key: 'reusable' }
+    try {
+      expect(db.executeOperation(() => 'saved', values)).toBe('saved')
+    } finally {
+      db.close()
+    }
+    const file = path.join(dir, 'data', 'strata.sqlite')
+    const fixture = new Database(file)
+    fixture.exec(`
+      DROP INDEX idx_operation_receipts_created;
+      DROP INDEX idx_ai_messages_recent;
+      PRAGMA user_version=13;
+    `)
+    fixture.close()
+
+    const upgraded = new StrataDatabase(dir)
+    try {
+      expect(upgraded.executeOperation(() => 'unexpected', values)).toBe('saved')
+      const clock = new Database(file)
+      clock.prepare("UPDATE operation_receipts SET created_at=datetime('now','-8 days')").run()
+      clock.close()
+      expect(upgraded.executeOperation(() => 'new', { ...values, fingerprint: 'second' })).toBe('new')
+    } finally {
+      upgraded.close()
+    }
+  })
   it('maintains FTS/title/link indexes and represents duplicate title ambiguity', () => {
     const { db } = open()
     const source = db.createNote({ content: '# Source\n[[Target]]' })

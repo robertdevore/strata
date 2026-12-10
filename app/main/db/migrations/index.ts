@@ -248,6 +248,14 @@ export const migrations: Migration[] = [
       CREATE INDEX idx_notes_project_recency ON notes(project_id,updated_at DESC,id) WHERE deleted_at IS NULL;
     `,
   },
+  {
+    version: 14,
+    description: 'indexed receipt expiration and recent AI message search',
+    upSql: `
+      CREATE INDEX idx_operation_receipts_created ON operation_receipts(created_at);
+      CREATE INDEX idx_ai_messages_recent ON ai_messages(created_at DESC);
+    `,
+  },
 ]
 
 export const CURRENT_SCHEMA_VERSION = migrations.at(-1)!.version

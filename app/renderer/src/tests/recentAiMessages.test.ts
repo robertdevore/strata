@@ -29,8 +29,22 @@ it('reads only the recent thread window in chronological insertion order, includ
       db.listAiThreads().find((item) => item.thread.id === thread.id)?.lastMessage?.content,
     ).toHaveLength(240)
     expect(db.searchAiMessages('Evidence')[0].message.content).toHaveLength(240)
+    expect(db.searchAiMessages('message', 2).map(({ message }) => message.content)).toEqual([
+      'Message 0',
+      'Message 1',
+    ])
     expect(db.listRecentAiMessages(thread.id, 1)[0].content).toBe(large.content)
     for (const limit of [0, 101, 1.5, NaN]) expect(() => db.listRecentAiMessages(thread.id, limit)).toThrow()
+
+    vi.setSystemTime(new Date('2026-09-09T00:00:00Z'))
+    db.transaction(() => {
+      for (let i = 0; i < 520; i++) db.createAiMessage(other.id, 'user', `More recent ${i}`)
+    })
+    expect(db.searchAiMessages('More recent', 2).map(({ message }) => message.content)).toEqual([
+      'More recent 0',
+      'More recent 1',
+    ])
+    expect(db.searchAiMessages('Evidence').map(({ message }) => message.id)).toEqual([large.id])
   } finally {
     vi.useRealTimers()
     db.close()
