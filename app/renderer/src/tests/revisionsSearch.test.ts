@@ -363,7 +363,7 @@ describe('transactional knowledge contracts', () => {
     const raw = new Database(path.join(dir, 'data/strata.sqlite'))
     try {
       raw.pragma('user_version=999')
-      expect(() => new StrataDatabase(dir)).toThrow('newer Strata')
+      expect(() => new StrataDatabase(dir)).toThrow(/newer Strata.*schema 999.*supports schema 14\b/)
       expect(raw.pragma('user_version', { simple: true })).toBe(999)
     } finally {
       raw.close()

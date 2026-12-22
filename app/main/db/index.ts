@@ -26,7 +26,7 @@ import { DEFAULT_HOTKEYS } from '../../shared/hotkeys'
 import { DEFAULT_HOME_TILES } from '../../shared/homeTiles'
 import { DEFAULT_SIDEBAR_LAYOUT } from '../../shared/sidebarLayout'
 import { deriveNoteTitle } from '../../shared/noteTitle'
-import { migrations } from './migrations/index'
+import { CURRENT_SCHEMA_VERSION, migrations } from './migrations/index'
 
 const require = createRequire(import.meta.url)
 const packaged_database_directory = process.resourcesPath
@@ -524,8 +524,10 @@ export class StrataDatabase {
   private runMigrations() {
     const current_version_row = this.db.prepare('PRAGMA user_version').get() as Record<string, number>
     let current_version = current_version_row.user_version ?? 0
-    if (current_version > (migrations.at(-1)?.version ?? 0))
-      throw new Error('This database requires a newer Strata version')
+    if (current_version > CURRENT_SCHEMA_VERSION)
+      throw new Error(
+        `This database requires a newer Strata version. Your library uses schema ${current_version}. This build supports schema ${CURRENT_SCHEMA_VERSION}. Install a compatible build before reopening this library.`,
+      )
 
     for (const migration of migrations) {
       if (migration.version <= current_version) continue

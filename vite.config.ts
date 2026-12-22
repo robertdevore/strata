@@ -52,6 +52,7 @@ export default defineConfig({
         vite: {
           build: {
             outDir: path.resolve(__dirname, 'dist/main'),
+            emptyOutDir: true,
             rollupOptions: {
               external: ['better-sqlite3'],
             },
@@ -63,6 +64,7 @@ export default defineConfig({
         vite: {
           build: {
             outDir: path.resolve(__dirname, 'dist/preload'),
+            emptyOutDir: true,
           },
         },
       },
