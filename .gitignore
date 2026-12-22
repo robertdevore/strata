@@ -87,3 +87,6 @@ Thumbs.db
 # Python utility caches
 __pycache__/
 *.pyc
+
+# Local agent handoffs awaiting import
+/pending-memory/
