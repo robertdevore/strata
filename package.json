@@ -20,7 +20,7 @@
     "strata:notes": "tsx app/cli/index.ts notes",
     "strata:ai:legacy": "node scripts/strata-ai.mjs",
     "clean:release": "rm -rf release",
-    "dist": "npm run clean:release && npm run build && electron-rebuild -f -w better-sqlite3 && electron-builder --publish never",
+    "dist": "npm run clean:release && npm run build && electron-builder --publish never",
     "release": "node scripts/release.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -118,7 +118,8 @@
     "linux": {
       "icon": "build/icons/icon.png",
       "target": "AppImage"
-    }
+    },
+    "npmRebuild": false
   },
   "overrides": {
     "tmp": "0.2.7",

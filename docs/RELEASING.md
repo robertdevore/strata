@@ -2,6 +2,8 @@
 
 Strata ships a macOS DMG, Windows NSIS installer and Linux AppImage. Build each on its native operating system and architecture. `package.json` is the target/icon configuration; `scripts/after-pack.cjs` removes other platforms' SQLite prebuilds from the unpacked native directory. The application and preload/renderer assets live in `app.asar`; the native SQLite module remains unpacked.
 
+Packaging uses the Node-API binaries shipped by better-sqlite3 13. Keep npmRebuild disabled while these prebuilds cover all supported targets. Verify both the main process and worker after changing SQLite or Electron.
+
 Use `npm run release -- mac`, `npm run release -- win` or `npm run release -- linux`. The script checks the native platform, runs source verification and builds without publishing. macOS/Windows require successful signing; macOS also refuses to start without a complete notarization credential group. The explicit builder commands below describe its packaging stage. `npm run release -- --help` is read-only.
 
 ## Verification before distribution
