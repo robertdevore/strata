@@ -647,7 +647,11 @@ export class StrataDatabase {
     const useFts =
       terms.length > 0 &&
       Boolean(
-        this.db.prepare('SELECT rowid FROM notes_fts WHERE notes_fts MATCH ? LIMIT 1').get(ftsExpression),
+        this.db
+          .prepare(
+            `SELECT 1 FROM notes_fts JOIN notes n ON n.rowid=notes_fts.rowid WHERE notes_fts MATCH ? ${where.length ? 'AND ' + where.join(' AND ') : ''} LIMIT 1`,
+          )
+          .get(ftsExpression, ...values),
       )
     let rank =
       filters.sort === 'created_desc'

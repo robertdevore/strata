@@ -22,6 +22,14 @@ const open = () => {
   return { db, dir, service: new KnowledgeService(db) }
 }
 describe('transactional knowledge contracts', () => {
+  it('keeps substring fallback when a full-text hit belongs to another project', () => {
+    const { db } = open()
+    const projectId = db.createProject('Research').id
+    db.createNote({ content: '# strata' })
+    const target = db.createNote({ content: '# substrata', projectId })
+    expect(db.listSummaryPage({ query: 'strata', projectId }).notes.map((n) => n.id)).toEqual([target.id])
+  })
+
   it('keeps ranked FTS, project matches and exact tag filters consistent across pages', () => {
     const { db } = open()
     const project = db.createProject('Needle project')
